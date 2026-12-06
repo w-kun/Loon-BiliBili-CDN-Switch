@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" role="img" aria-label="Loon 插件面板与三步上手图解">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif; }
+      .mono { font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
+    </style>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F8FAFC"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="4" y="4" width="892" height="412" rx="20" fill="url(#bg2)" stroke="#E2E8F0" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="36" y="44" class="sans" font-size="20" font-weight="700" fill="#0F172A">一个面板搞定一切：不用 BoxJs，不用手改规则</text>
+  <text x="36" y="68" class="sans" font-size="13" fill="#64748B">把所有重写规则绑定到同一个输入框，以后想测速换节点，只需改这一处域名。</text>
+
+  <!-- ================= LEFT: LOON SETTINGS MOCKUP ================= -->
+  <rect x="32" y="88" width="420" height="270" rx="18" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <!-- Top bar -->
+  <rect x="32" y="88" width="420" height="42" rx="18" fill="#EFF6FF"/>
+  <rect x="32" y="114" width="420" height="16" fill="#EFF6FF"/>
+  <line x1="32" y1="130" x2="452" y2="130" stroke="#DBEAFE" stroke-width="1"/>
+  <circle cx="54" cy="109" r="5" fill="#FB7299"/>
+  <text x="68" y="114" class="sans" font-size="13.5" font-weight="700" fill="#1E3A8A">Loon 插件设置 · BiliBili CDN Switch v2</text>
+
+  <!-- Argument 1: Input box -->
+  <text x="50" y="156" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">目标 CDN 域名</text>
+  <rect x="50" y="164" width="384" height="36" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+  <text x="64" y="187" class="mono" font-size="13" font-weight="700" fill="#1D4ED8">cn-bj-fx-01-04.bilivideo.com</text>
+  <rect x="50" y="206" width="384" height="22" rx="6" fill="#ECFDF5"/>
+  <text x="60" y="221" class="sans" font-size="11" font-weight="600" fill="#047857">🛡️ 自动校验：只放行 *.bilivideo.com，防误填 https:// 或路径</text>
+
+  <!-- Argument 2: Switch ON -->
+  <rect x="50" y="240" width="384" height="46" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="64" y="261" class="sans" font-size="13" font-weight="700" fill="#0F172A">启用 CDN 重定向</text>
+  <text x="64" y="278" class="sans" font-size="11" fill="#64748B">默认开启 · 随时关掉对比原线路速度</text>
+  <rect x="376" y="250" width="44" height="24" rx="12" fill="#10B981"/>
+  <circle cx="408" cy="262" r="9.5" fill="#FFFFFF"/>
+
+  <!-- Argument 3: Switch OFF -->
+  <rect x="50" y="296" width="384" height="50" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="64" y="318" class="sans" font-size="13" font-weight="700" fill="#0F172A">额外重定向普通国内镜像</text>
+  <text x="64" y="336" class="sans" font-size="11" fill="#64748B">默认关闭 · 做 A/B 测速时按需开启</text>
+  <rect x="376" y="309" width="44" height="24" rx="12" fill="#CBD5E1"/>
+  <circle cx="388" cy="321" r="9.5" fill="#FFFFFF"/>
+
+  <!-- ================= RIGHT: 3 STEPS ================= -->
+  <text x="484" y="106" class="sans" font-size="14" font-weight="700" fill="#0F172A">3 步完成安装与切换</text>
+
+  <!-- Step 1 -->
+  <rect x="484" y="118" width="384" height="72" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+  <circle cx="516" cy="154" r="16" fill="#FB7299"/>
+  <text x="516" y="159" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#FFFFFF">1</text>
+  <text x="546" y="146" class="sans" font-size="14" font-weight="700" fill="#0F172A">粘贴链接导入 Loon</text>
+  <text x="546" y="168" class="sans" font-size="12" fill="#475569">复制本仓库 Raw 链接，在 Loon「配置 → 插件」添加</text>
+
+  <!-- Step 2 -->
+  <rect x="484" y="202" width="384" height="72" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+  <circle cx="516" cy="238" r="16" fill="#2563EB"/>
+  <text x="516" y="243" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#FFFFFF">2</text>
+  <text x="546" y="230" class="sans" font-size="14" font-weight="700" fill="#0F172A">确认开启 复写 与 MitM</text>
+  <text x="546" y="252" class="sans" font-size="12" fill="#475569">同时停用旧版 BiliBili Redirect，避免两条规则打架</text>
+
+  <!-- Step 3 -->
+  <rect x="484" y="286" width="384" height="72" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+  <circle cx="516" cy="322" r="16" fill="#10B981"/>
+  <text x="516" y="327" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#FFFFFF">3</text>
+  <text x="546" y="314" class="sans" font-size="14" font-weight="700" fill="#0F172A">填域名 → 重开 B 站即生效</text>
+  <text x="546" y="336" class="sans" font-size="12" fill="#475569">想换北京、山东或其他节点？改完输入框保存即可</text>
+
+  <!-- Footer bar -->
+  <rect x="32" y="372" width="836" height="30" rx="10" fill="#F1F5F9"/>
+  <text x="450" y="391" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#334155">✨ 纯 Loon 原生 Rewrite · 零外部 JS 脚本 · 无需 BoxJs · 独立插件不怕被远程更新覆盖</text>
+</svg>

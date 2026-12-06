@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiliBili CDN Switch v2 — ELI5 交互式图解</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --pink: #fb7299;
+      --blue: #2563eb;
+      --green: #10b981;
+      --green-dark: #047857;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #fff1f5 0%, var(--bg) 42%, #eff6ff 100%);
+      color: var(--ink);
+      line-height: 1.55;
+      padding: 28px 16px 64px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+    .hero {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 30px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .badge {
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: #eff6ff; color: #1d4ed8;
+    }
+    .badge.pink { background: #fff1f5; color: #be123c; }
+    .badge.green { background: #ecfdf5; color: #047857; }
+    h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+    .lead { margin: 0; color: var(--muted); font-size: 16px; }
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 { margin: 0 0 6px; font-size: 20px; }
+    .sub { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
+
+    /* Interactive Highway Demo */
+    .mode-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .mode-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .mode-btn.active-bad { background: #fef2f2; border-color: #f87171; color: #b91c1c; }
+    .mode-btn.active-good { background: #ecfdf5; border-color: #34d399; color: #047857; }
+
+    .stage {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      overflow-x: auto;
+    }
+    .stage svg { width: 100%; height: auto; display: block; }
+    @keyframes packetSlow {
+      0% { transform: translateX(0px); opacity: 0; }
+      10% { opacity: 1; }
+      55% { transform: translateX(250px); opacity: 1; }
+      75% { transform: translateX(265px); opacity: 0.7; }
+      95% { transform: translateX(520px); opacity: 1; }
+      100% { transform: translateX(540px); opacity: 0; }
+    }
+    @keyframes packetFast {
+      0% { transform: translateX(0px); opacity: 0; }
+      10% { opacity: 1; }
+      90% { transform: translateX(535px); opacity: 1; }
+      100% { transform: translateX(550px); opacity: 0; }
+    }
+    .pkt-slow { animation: packetSlow 3.4s linear infinite; }
+    .pkt-fast { animation: packetFast 1.2s ease-in-out infinite; }
+
+    /* Playground Grid */
+    .play-grid { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 780px) { .play-grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-title { font-size: 13px; font-weight: 700; color: #1e3a8a; display: flex; align-items: center; gap: 6px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--blue);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      outline: none;
+      background: #fff;
+    }
+    .field input.invalid { border-color: var(--red); background: #fef2f2; }
+    .guard { font-size: 11.5px; font-weight: 600; margin-top: 6px; padding: 6px 8px; border-radius: 8px; }
+    .guard.ok { background: #ecfdf5; color: var(--green-dark); }
+    .guard.err { background: #fef2f2; color: #b91c1c; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      font-size: 11px; font-family: var(--mono); padding: 4px 8px; border-radius: 8px;
+      border: 1px solid #cbd5e1; background: #fff; cursor: pointer; color: #334155;
+    }
+    .chip:hover { border-color: var(--blue); color: var(--blue); }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .toggle-row small { display: block; color: var(--muted); font-size: 11px; }
+    .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; cursor: pointer; transition: 0.2s;
+    }
+    .slider:before {
+      content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px;
+      background: #fff; border-radius: 50%; transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--green); }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+
+    /* URL List */
+    .url-list { display: flex; flex-direction: column; gap: 10px; }
+    .url-item {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    .url-item.hit { border-color: #6ee7b7; background: #f0fdf4; }
+    .url-item.skip { border-color: #e2e8f0; background: #f8fafc; }
+    .url-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .url-label { font-weight: 700; font-size: 13px; }
+    .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .pill.hit { background: #10b981; color: #fff; }
+    .pill.skip { background: #cbd5e1; color: #334155; }
+    .pill.warn { background: #fee2e2; color: #b91c1c; }
+    .code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      word-break: break-all;
+      color: #334155;
+      background: rgba(255,255,255,0.8);
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .code.after { margin-top: 6px; border-color: #a7f3d0; color: #065f46; font-weight: 600; }
+
+    /* Compare Table */
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    .ok-t { color: var(--green-dark); font-weight: 700; }
+    .foot { text-align: center; color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="badges">
+        <span class="badge pink">BiliBili 4K 换节点</span>
+        <span class="badge">Loon 3.5.1+ 原生规则</span>
+        <span class="badge green">零 JS · 无需 BoxJs</span>
+      </div>
+      <h1>BiliBili CDN Switch v2 — 5 岁也能懂的图解</h1>
+      <p class="lead">
+        把 B 站视频想象成快递：<strong>包裹内容（视频路径和签名）一字不动</strong>，这个插件只帮你把「容易堵车的海外发货仓」换成「你亲手填的那一家高速仓库」。
+      </p>
+    </section>
+
+    <!-- 1. Animated Highway -->
+    <section class="card">
+      <h2>1. 动画看懂：换节点到底发生了什么？</h2>
+      <p class="sub">点下面两个按钮，看看手机发出 B 站视频请求后的两种命运。</p>
+      <div class="mode-bar">
+        <button id="btnBad" class="mode-btn" type="button">🐢 没装插件（走默认海外仓）</button>
+        <button id="btnGood" class="mode-btn active-good" type="button">🚀 开启插件（换到自选高速仓）</button>
+      </div>
+      <div class="stage">
+        <svg viewBox="0 0 860 190" role="img" aria-label="视频数据包传输动画">
+          <rect x="16" y="48" width="146" height="94" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
+          <text x="89" y="88" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">📱 B 站 App</text>
+          <text x="89" y="112" text-anchor="middle" font-size="12" fill="#64748b">请求 4K 视频流</text>
+
+          <!-- Track line -->
+          <line id="trackLine" x1="168" y1="95" x2="690" y2="95" stroke="#10b981" stroke-width="4" stroke-dasharray="8 6" />
+
+          <!-- Middle checkpoint -->
+          <rect id="midBox" x="322" y="34" width="216" height="122" rx="14" fill="#eff6ff" stroke="#60a5fa" stroke-width="2" />
+          <text id="midTitle" x="430" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">🔀 Loon 实时换域名</text>
+          <text id="midHost" x="430" y="96" text-anchor="middle" font-size="11.5" font-family="ui-monospace, monospace" fill="#047857" font-weight="700">cn-bj-fx-01-04.bilivideo.com</text>
+          <text id="midSub" x="430" y="122" text-anchor="middle" font-size="11.5" fill="#475569">只换域名，/upgcxcode/ 完整保留</text>
+
+          <!-- Moving packet -->
+          <g id="pktGroup" class="pkt-fast">
+            <rect x="162" y="83" width="32" height="24" rx="8" fill="#fb7299" />
+            <text x="178" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">4K</text>
+          </g>
+
+          <!-- End server -->
+          <rect id="endBox" x="698" y="48" width="146" height="94" rx="14" fill="#ecfdf5" stroke="#34d399" stroke-width="2" />
+          <text id="endTitle" x="771" y="88" text-anchor="middle" font-size="15" font-weight="700" fill="#047857">⚡ 丝滑缓冲</text>
+          <text id="endSub" x="771" y="112" text-anchor="middle" font-size="12" fill="#065f46">直达自选节点</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. Live Rule Playground -->
+    <section class="card">
+      <h2>2. 实时模拟器：动手试一试插件的真实正则</h2>
+      <p class="sub">下面运行的校验与匹配逻辑与 <code>BiliBili_CDN_Switch_v2.plugin</code> 完全一致。试着改域名、故意输入 <code>https://</code>，或者开关「普通国内镜像」看看每条请求的变化！</p>
+
+      <div class="play-grid">
+        <div class="panel">
+          <div class="panel-title">⚙️ Loon 插件参数模拟面板</div>
+
+          <div class="field">
+            <label for="cdnInput">目标 CDN 域名 (cdn_host)</label>
+            <input id="cdnInput" type="text" value="cn-bj-fx-01-04.bilivideo.com" autocomplete="off" />
+            <div id="guardMsg" class="guard ok">🛡️ 格式合法：已通过 *.bilivideo.com 安全校验</div>
+            <div class="chips">
+              <button class="chip" type="button" data-host="cn-bj-fx-01-04.bilivideo.com">北京 fx</button>
+              <button class="chip" type="button" data-host="cn-bj-cc-03-14.bilivideo.com">北京 cc</button>
+              <button class="chip" type="button" data-host="cn-sdjn-cm-02-01.bilivideo.com">山东济南</button>
+              <button class="chip" type="button" data-host="https://bad-input.com/">故意填错试试</button>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong style="font-size:13px">启用 CDN 重定向</strong>
+              <small>总开关（enabled）</small>
+            </div>
+            <label class="switch">
+              <input id="chkEnabled" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong style="font-size:13px">额外重定向普通国内镜像</strong>
+              <small>默认关闭（domestic）</small>
+            </div>
+            <label class="switch">
+              <input id="chkDomestic" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div id="urlList" class="url-list"></div>
+      </div>
+    </section>
+
+    <!-- 3. Why this plugin -->
+    <section class="card">
+      <h2>3. 一眼看懂：为什么不用 BoxJs 或手改本地规则？</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>方案</th>
+            <th>改一次节点要动几处</th>
+            <th>怕不怕更新覆盖</th>
+            <th>依赖组件</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>官方 Redirect + BoxJs</td>
+            <td>改 JSON 数据编辑器，不能用下拉框</td>
+            <td>不怕，但配置繁琐</td>
+            <td>BoxJs + 外部 JS</td>
+          </tr>
+          <tr>
+            <td>手写 Loon 本地 Rewrite</td>
+            <td>每次手动打开配置文件改正则</td>
+            <td>不怕，但不方便频繁测速</td>
+            <td>无</td>
+          </tr>
+          <tr>
+            <td><strong>本插件（CDN Switch v2）</strong></td>
+            <td class="ok-t">Loon 面板 1 个输入框直接改</td>
+            <td class="ok-t">独立插件，不怕覆盖</td>
+            <td class="ok-t">零依赖（纯原生规则）</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="foot">BiliBili CDN Switch v2 · 自包含交互式图解 · 无任何外部网络请求</div>
+  </div>
+
+  <script>
+    // Exact regexes from BiliBili_CDN_Switch_v2.plugin
+    const RE_HOST = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+bilivideo\.com$/i;
+    const RE_OVERSEA_HTTPS = /^https:\/\/(?:upos-(?:hz|sz|bstar1)-mirrorakam\.akamaized\.net|upos-sz-mirror[a-z0-9-]*(?:ov|bstar1)\.bilivideo\.com|cn-hk-eq-[a-z0-9-]+\.bilivideo\.com)(?::(?:443|4483))?\/upgcxcode\//i;
+    const RE_OVERSEA_HTTP = /^http:\/\/(?:upos-(?:hz|sz|bstar1)-mirrorakam\.akamaized\.net|upos-sz-mirror[a-z0-9-]*(?:ov|bstar1)\.bilivideo\.com|cn-hk-eq-[a-z0-9-]+\.bilivideo\.com)(?::80)?\/upgcxcode\//i;
+    const RE_DOMESTIC_HTTPS = /^https:\/\/upos-sz-mirror(?![a-z0-9-]*(?:ov|bstar1)\.bilivideo\.com)[a-z0-9-]+\.bilivideo\.com(?::(?:443|4483))?\/upgcxcode\//i;
+    const RE_DOMESTIC_HTTP = /^http:\/\/upos-sz-mirror(?![a-z0-9-]*(?:ov|bstar1)\.bilivideo\.com)[a-z0-9-]+\.bilivideo\.com(?::80)?\/upgcxcode\//i;
+
+    const SAMPLES = [
+      {
+        name: "Akamai 杭州海外节点（HTTPS :443）",
+        url: "https://upos-hz-mirrorakam.akamaized.net/upgcxcode/12/34/demo_4k.m4s?e=1799999&sign=abc"
+      },
+      {
+        name: "海外腾讯云 *ov 节点（HTTPS :4483）",
+        url: "https://upos-sz-mirrorcosov.bilivideo.com:4483/upgcxcode/56/78/video.m4s?os=cosov"
+      },
+      {
+        name: "香港 Equinix 节点（HTTP :80）",
+        url: "http://cn-hk-eq-01-12.bilivideo.com:80/upgcxcode/90/12/hk_stream.m4s?deadline=999"
+      },
+      {
+        name: "普通国内阿里云镜像（需开第 2 个开关）",
+        url: "https://upos-sz-mirrorali.bilivideo.com/upgcxcode/33/44/domestic.m4s?os=ali"
+      },
+      {
+        name: "PCDN 专用端口（刻意放行，不硬改）",
+        url: "https://112-80-10-5.pcdn.bilivideo.com:4480/upgcxcode/77/88/pcdn.m4s"
+      },
+      {
+        name: "非视频路径 / 直播接口（刻意放行）",
+        url: "https://upos-hz-mirrorakam.akamaized.net/live-bvc/123456/stream.flv"
+      }
+    ];
+
+    const cdnInput = document.getElementById("cdnInput");
+    const guardMsg = document.getElementById("guardMsg");
+    const chkEnabled = document.getElementById("chkEnabled");
+    const chkDomestic = document.getElementById("chkDomestic");
+    const urlList = document.getElementById("urlList");
+
+    function simulate(url, host, enabled, domestic) {
+      if (!enabled) return { hit: false, reason: "插件已关闭 → 原样放行", result: url };
+      if (!RE_HOST.test(host)) return { hit: false, reason: "域名未通过安全校验 → 自动保护放行", result: url, warn: true };
+
+      if (RE_OVERSEA_HTTPS.test(url)) {
+        return { hit: true, reason: "命中：海外/国际 HTTPS 规则", result: url.replace(RE_OVERSEA_HTTPS, `https://${host}/upgcxcode/`) };
+      }
+      if (RE_OVERSEA_HTTP.test(url)) {
+        return { hit: true, reason: "命中：海外/国际 HTTP 规则", result: url.replace(RE_OVERSEA_HTTP, `http://${host}/upgcxcode/`) };
+      }
+      if (domestic && RE_DOMESTIC_HTTPS.test(url)) {
+        return { hit: true, reason: "命中：普通国内镜像 HTTPS 规则", result: url.replace(RE_DOMESTIC_HTTPS, `https://${host}/upgcxcode/`) };
+      }
+      if (domestic && RE_DOMESTIC_HTTP.test(url)) {
+        return { hit: true, reason: "命中：普通国内镜像 HTTP 规则", result: url.replace(RE_DOMESTIC_HTTP, `http://${host}/upgcxcode/`) };
+      }
+      return { hit: false, reason: "不在接管范围 → 保持原样", result: url };
+    }
+
+    function render() {
+      const host = cdnInput.value.trim();
+      const valid = RE_HOST.test(host);
+      cdnInput.classList.toggle("invalid", !valid);
+      if (valid) {
+        guardMsg.className = "guard ok";
+        guardMsg.textContent = "🛡️ 格式合法：已通过 *.bilivideo.com 安全校验";
+      } else {
+        guardMsg.className = "guard err";
+        guardMsg.textContent = "⚠️ 拦截误填：只允许填写 *.bilivideo.com 域名，不要带协议或斜杠";
+      }
+
+      // Sync animation host label when in good mode
+      if (currentMode === "good") {
+        document.getElementById("midHost").textContent = valid ? host : "等待合法 *.bilivideo.com 域名";
+      }
+
+      urlList.innerHTML = "";
+      SAMPLES.forEach((s) => {
+        const res = simulate(s.url, host, chkEnabled.checked, chkDomestic.checked);
+        const div = document.createElement("div");
+        div.className = `url-item ${res.hit ? "hit" : "skip"}`;
+        const pillCls = res.hit ? "hit" : (res.warn ? "warn" : "skip");
+        div.innerHTML = `
+          <div class="url-top">
+            <span class="url-label">${s.name}</span>
+            <span class="pill ${pillCls}">${res.reason}</span>
+          </div>
+          <div class="code">原：${s.url}</div>
+          ${res.hit ? `<div class="code after">改：${res.result}</div>` : ""}
+        `;
+        urlList.appendChild(div);
+      });
+    }
+
+    // Highway animation toggle
+    let currentMode = "good";
+    const btnBad = document.getElementById("btnBad");
+    const btnGood = document.getElementById("btnGood");
+    function setMode(mode) {
+      currentMode = mode;
+      const isGood = mode === "good";
+      btnBad.className = "mode-btn" + (isGood ? "" : " active-bad");
+      btnGood.className = "mode-btn" + (isGood ? " active-good" : "");
+
+      document.getElementById("trackLine").setAttribute("stroke", isGood ? "#10b981" : "#ef4444");
+      const midBox = document.getElementById("midBox");
+      midBox.setAttribute("fill", isGood ? "#eff6ff" : "#fef2f2");
+      midBox.setAttribute("stroke", isGood ? "#60a5fa" : "#fca5a5");
+      document.getElementById("midTitle").textContent = isGood ? "🔀 Loon 实时换域名" : "🚧 默认海外 Akamai 仓";
+      document.getElementById("midTitle").setAttribute("fill", isGood ? "#1d4ed8" : "#b91c1c");
+      document.getElementById("midHost").textContent = isGood ? (cdnInput.value.trim() || "cn-bj-fx-01-04.bilivideo.com") : "upos-hz-mirrorakam.akamaized.net";
+      document.getElementById("midHost").setAttribute("fill", isGood ? "#047857" : "#991b1b");
+      document.getElementById("midSub").textContent = isGood ? "只换域名，/upgcxcode/ 完整保留" : "晚高峰易拥堵，4K 频繁缓冲";
+
+      const endBox = document.getElementById("endBox");
+      endBox.setAttribute("fill", isGood ? "#ecfdf5" : "#fef2f2");
+      endBox.setAttribute("stroke", isGood ? "#34d399" : "#fca5a5");
+      document.getElementById("endTitle").textContent = isGood ? "⚡ 丝滑缓冲" : "🐢 频繁转圈";
+      document.getElementById("endTitle").setAttribute("fill", isGood ? "#047857" : "#dc2626");
+      document.getElementById("endSub").textContent = isGood ? "直达自选节点" : "高码率掉速";
+
+      document.getElementById("pktGroup").setAttribute("class", isGood ? "pkt-fast" : "pkt-slow");
+    }
+
+    btnBad.addEventListener("click", () => setMode("bad"));
+    btnGood.addEventListener("click", () => setMode("good"));
+    cdnInput.addEventListener("input", render);
+    chkEnabled.addEventListener("change", render);
+    chkDomestic.addEventListener("change", render);
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cdnInput.value = btn.dataset.host;
+        render();
+      });
+    });
+
+    setMode("good");
+    render();
+  </script>
+</body>
+</html>

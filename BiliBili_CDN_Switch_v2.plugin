@@ -1,0 +1,32 @@
+#!name = BiliBili CDN Switch v2（自选节点）
+#!desc = 独立 CDN 视频重定向；一个输入框换节点，不依赖 BoxJs
+#!author = w-kun
+#!homepage = https://github.com/w-kun/Loon-BiliBili-CDN-Switch
+#!system = iOS,iPadOS,macOS,tvOS
+#!system_version = 15
+#!loon_version = 3.5.1(978)
+#!tag = BiliBili,CDN
+#!type = normal
+
+[Argument]
+cdn_host = input,"cn-bj-fx-01-04.bilivideo.com",tag=目标 CDN 域名,desc=只填 bilivideo.com 子域名；不要填写协议、端口或路径
+enabled = switch,true,tag=启用 CDN 重定向
+domestic = switch,false,tag=额外重定向普通国内镜像,desc=默认关闭；开启后也会切换国内普通阿里云腾讯云华为云镜像
+
+[General]
+# 让特定视频源的 80 和 4483 端口进入 HTTP 引擎；不接管 PCDN/MCDN 端口
+force-http-engine-hosts = upos-sz-mirror*.bilivideo.com:80, cn-hk-eq-*.bilivideo.com:80, upos-*-mirrorakam.akamaized.net:80, upos-sz-mirror*.bilivideo.com:4483, cn-hk-eq-*.bilivideo.com:4483, upos-*-mirrorakam.akamaized.net:4483
+
+[Rewrite]
+# 与官方 Redirect 的 OverseaVideo/BStar 来源范围对齐：
+# Akamai 杭州/深圳/国际版、upos-sz-mirror*ov、*bstar1、香港 cn-hk-eq-*
+# 严格保留 /upgcxcode/ 后的路径与查询串，不处理视频接口以外的路径
+request if ${enabled} == true && ${cdn_host} ~= /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+bilivideo\.com$/i && ${url} ~= /^https:\/\/(?:upos-(?:hz|sz|bstar1)-mirrorakam\.akamaized\.net|upos-sz-mirror[a-z0-9-]*(?:ov|bstar1)\.bilivideo\.com|cn-hk-eq-[a-z0-9-]+\.bilivideo\.com)(?::(?:443|4483))?\/upgcxcode\//i then url.replace("https://${cdn_host}/upgcxcode/")
+request if ${enabled} == true && ${cdn_host} ~= /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+bilivideo\.com$/i && ${url} ~= /^http:\/\/(?:upos-(?:hz|sz|bstar1)-mirrorakam\.akamaized\.net|upos-sz-mirror[a-z0-9-]*(?:ov|bstar1)\.bilivideo\.com|cn-hk-eq-[a-z0-9-]+\.bilivideo\.com)(?::80)?\/upgcxcode\//i then url.replace("http://${cdn_host}/upgcxcode/")
+
+# 可选覆盖国内普通 upos-sz-mirror*；避免重复命中 *ov 和 *bstar1
+request if ${enabled} == true && ${domestic} == true && ${cdn_host} ~= /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+bilivideo\.com$/i && ${url} ~= /^https:\/\/upos-sz-mirror(?![a-z0-9-]*(?:ov|bstar1)\.bilivideo\.com)[a-z0-9-]+\.bilivideo\.com(?::(?:443|4483))?\/upgcxcode\//i then url.replace("https://${cdn_host}/upgcxcode/")
+request if ${enabled} == true && ${domestic} == true && ${cdn_host} ~= /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+bilivideo\.com$/i && ${url} ~= /^http:\/\/upos-sz-mirror(?![a-z0-9-]*(?:ov|bstar1)\.bilivideo\.com)[a-z0-9-]+\.bilivideo\.com(?::80)?\/upgcxcode\//i then url.replace("http://${cdn_host}/upgcxcode/")
+
+[MITM]
+hostname = upos-*-mirrorakam.akamaized.net, upos-sz-mirror*.bilivideo.com, cn-hk-eq-*.bilivideo.com
