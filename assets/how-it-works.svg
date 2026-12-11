@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 460" width="920" height="460" role="img" aria-label="BiliBili CDN Switch 工作原理图解">
+  <title>BiliBili CDN Switch 工作原理图解</title>
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif; }
